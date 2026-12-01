@@ -62,6 +62,8 @@
 						href={item.href}
 						class="la-kebab-item"
 						class:la-kebab-item-danger={item.danger}
+						data-sveltekit-reload={item.href.endsWith('/download') ? '' : undefined}
+						download={item.href.endsWith('/download') ? '' : undefined}
 						role="menuitem"
 						onclick={() => (open = false)}
 					>
