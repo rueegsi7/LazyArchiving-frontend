@@ -9,7 +9,7 @@
 	let { user, documents, currentPage, pageSize, nrOfPages, filters, unsupported, loadError } =
 		$derived(data);
 
-	function pageHref(targetPage) {
+	function pageHref(targetPage = 1) {
 		const params = new URLSearchParams({
 			pageNumber: String(targetPage),
 			pageSize: String(pageSize)

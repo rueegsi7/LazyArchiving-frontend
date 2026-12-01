@@ -10,7 +10,7 @@
 	let isAdmin = $derived(Boolean(user?.user_roles?.includes('admin')));
 	let pathname = $derived(page.url.pathname);
 
-	function isActive(href) {
+	function isActive(href = '') {
 		if (href === '/') return pathname === '/';
 		return pathname === href || pathname.startsWith(href + '/');
 	}

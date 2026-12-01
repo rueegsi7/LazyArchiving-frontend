@@ -9,7 +9,7 @@ export async function GET({ locals, params, url }) {
 			client.get(`/api/documents/${id}/download`, { responseType: 'arraybuffer' }),
 			client.get(`/api/documents/${id}`).catch(() => null)
 		]);
-		const contentType = fileRes.headers['content-type'] || 'application/octet-stream';
+		const contentType = String(fileRes.headers['content-type'] || 'application/octet-stream');
 		const filename = metaRes?.data?.originalFilename || 'dokument';
 		const disposition = url.searchParams.get('inline') === '1' ? 'inline' : 'attachment';
 		return new Response(fileRes.data, {

@@ -4,21 +4,20 @@
 	let { items = [] } = $props();
 	let open = $state(false);
 	let containerEl = $state();
+</script>
 
-	function handleWindowClick(event) {
-		if (open && containerEl && !containerEl.contains(event.target)) {
+<svelte:window
+	onclick={(event) => {
+		if (open && containerEl && event.target instanceof Node && !containerEl.contains(event.target)) {
 			open = false;
 		}
-	}
-
-	function handleWindowKeydown(event) {
+	}}
+	onkeydown={(event) => {
 		if (open && event.key === 'Escape') {
 			open = false;
 		}
-	}
-</script>
-
-<svelte:window onclick={handleWindowClick} onkeydown={handleWindowKeydown} />
+	}}
+/>
 
 <div class="position-relative d-inline-block" bind:this={containerEl}>
 	<button

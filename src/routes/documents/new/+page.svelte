@@ -6,25 +6,10 @@
 	let user = $derived(data?.user);
 
 	let fileInput = $state();
-	let selectedFile = $state(null);
+	let selectedFileName = $state('');
+	let selectedFileSize = $state(0);
 	let dragover = $state(false);
 	let submitting = $state(false);
-
-	function handleFileChange(event) {
-		const files = event.currentTarget.files;
-		selectedFile = files && files.length > 0 ? files[0] : null;
-	}
-
-	function handleDrop(event) {
-		event.preventDefault();
-		dragover = false;
-		const files = event.dataTransfer?.files;
-		if (!files || files.length === 0 || !fileInput) return;
-		const transfer = new DataTransfer();
-		transfer.items.add(files[0]);
-		fileInput.files = transfer.files;
-		selectedFile = files[0];
-	}
 </script>
 
 <div class="la-card mx-auto" style="max-width: 720px;">
@@ -57,7 +42,12 @@
 			name="file"
 			class="d-none"
 			accept="application/pdf,image/png,image/jpeg,image/webp"
-			onchange={handleFileChange}
+			onchange={(event) => {
+				const files = event.currentTarget.files;
+				const file = files && files.length > 0 ? files[0] : null;
+				selectedFileName = file ? file.name : '';
+				selectedFileSize = file ? file.size : 0;
+			}}
 		/>
 
 		<div
@@ -79,21 +69,31 @@
 			ondragleave={() => {
 				dragover = false;
 			}}
-			ondrop={handleDrop}
+			ondrop={(event) => {
+				event.preventDefault();
+				dragover = false;
+				const files = event.dataTransfer?.files;
+				if (!files || files.length === 0 || !fileInput) return;
+				const transfer = new DataTransfer();
+				transfer.items.add(files[0]);
+				fileInput.files = transfer.files;
+				selectedFileName = files[0].name;
+				selectedFileSize = files[0].size;
+			}}
 		>
 			<div class="fs-2 mb-2">⬆</div>
 			<div class="fw-semibold">Datei hierher ziehen oder klicken zum Auswählen</div>
 			<div class="la-muted small mt-1">PDF, PNG, JPG oder WEBP · max. 10 MB</div>
-			{#if selectedFile}
+			{#if selectedFileName}
 				<div class="mt-3">
 					<span class="la-badge la-badge-info">
-						{selectedFile.name} · {formatSizeMb(selectedFile.size / (1024 * 1024))}
+						{selectedFileName} · {formatSizeMb(selectedFileSize / (1024 * 1024))}
 					</span>
 				</div>
 			{/if}
 		</div>
 
-		<button type="submit" class="btn btn-primary" disabled={!selectedFile || submitting}>
+		<button type="submit" class="btn btn-primary" disabled={!selectedFileName || submitting}>
 			{#if submitting}
 				<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
 				KI analysiert dein Dokument …

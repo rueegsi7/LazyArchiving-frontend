@@ -9,9 +9,12 @@ export async function load({ locals, url }) {
     const pageSize = Math.max(1, Number(url.searchParams.get('pageSize') ?? 10) || 10);
     const state = url.searchParams.get('state') || '';
     const min = url.searchParams.get('min') || '';
-    const params = { pageNumber, pageSize };
-    if (state) params.state = state;
-    if (min !== '' && !Number.isNaN(Number(min))) params.min = Number(min);
+    const params = {
+        pageNumber,
+        pageSize,
+        ...(state ? { state } : {}),
+        ...(min !== '' && !Number.isNaN(Number(min)) ? { min: Number(min) } : {})
+    };
     const unsupported = ['q', 'category', 'folderPath'].filter((k) => url.searchParams.get(k));
     try {
         const res = await apiClient(locals).get('/api/documents', { params });

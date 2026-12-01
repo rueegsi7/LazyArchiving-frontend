@@ -1,4 +1,4 @@
-export function formatDateTime(iso) {
+export function formatDateTime(iso = '') {
 	if (!iso) return '–';
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) return '–';
@@ -17,14 +17,14 @@ export function formatDateTime(iso) {
 	return `${datePart}, ${time}`;
 }
 
-export function formatSizeMb(n) {
+export function formatSizeMb(n = 0) {
 	if (n === null || n === undefined || Number.isNaN(Number(n))) return '–';
 	const num = Number(n);
 	if (num < 0.1) return '< 0.1 MB';
 	return `${num.toFixed(1)} MB`;
 }
 
-export function initials(name) {
+export function initials(name = '') {
 	if (!name || !String(name).trim()) return '?';
 	const parts = String(name).trim().split(/\s+/).filter(Boolean);
 	return parts

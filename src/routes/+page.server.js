@@ -8,12 +8,13 @@ export async function load({ locals }) {
 			api.get('/api/documents', { params: { pageNumber: 1, pageSize: 100 } }),
 			api.get('/api/documents', { params: { pageNumber: 1, pageSize: 1, state: 'COMPLETED' } })
 		]);
-		const total = (r) => r.data.totalElements ?? r.data.page?.totalElements ?? 0;
+		const archived = recentRes.data.totalElements ?? recentRes.data.page?.totalElements ?? 0;
+		const aiAnalyzed = completedRes.data.totalElements ?? completedRes.data.page?.totalElements ?? 0;
 		const recent = [...(recentRes.data.content ?? [])]
 			.sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
 			.slice(0, 4);
 		return {
-			stats: { archived: total(recentRes), aiAnalyzed: total(completedRes) },
+			stats: { archived, aiAnalyzed },
 			recent
 		};
 	} catch (err) {
