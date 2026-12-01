@@ -1,7 +1,16 @@
 <script>
+    import { page } from '$app/state';
+    import DocumentChat from '#lib/DocumentChat.svelte';
 
     let { data, children } = $props();
     let { user, isAuthenticated } = $derived(data);
+    let showChat = $derived(
+        isAuthenticated &&
+        page.url.pathname !== '/login' &&
+        page.url.pathname !== '/signup' &&
+        !page.url.pathname.startsWith('/login/') &&
+        !page.url.pathname.startsWith('/signup/')
+    );
 </script>
 
 <nav class="navbar navbar-expand-lg bg-light" style="padding: 1rem; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between;">
@@ -40,3 +49,7 @@
 <div class="container mt-3">
     {@render children()}
 </div>
+
+{#if showChat}
+    <DocumentChat />
+{/if}
