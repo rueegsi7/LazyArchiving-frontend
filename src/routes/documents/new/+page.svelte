@@ -1,76 +1,182 @@
-<!-- frontend/src/routes/documents/new/+page.svelte -->
 <script>
-    import { enhance } from "$app/forms";
+	import { enhance } from '$app/forms';
+	import { formatSizeMb } from '#lib/format.js';
 
-    let { form } = $props();
+	let { data, form } = $props();
+	let user = $derived(data?.user);
+
+	let fileInput = $state();
+	let selectedFile = $state(null);
+	let dragover = $state(false);
+	let submitting = $state(false);
+
+	function handleFileChange(event) {
+		const files = event.currentTarget.files;
+		selectedFile = files && files.length > 0 ? files[0] : null;
+	}
+
+	function handleDrop(event) {
+		event.preventDefault();
+		dragover = false;
+		const files = event.dataTransfer?.files;
+		if (!files || files.length === 0 || !fileInput) return;
+		const transfer = new DataTransfer();
+		transfer.items.add(files[0]);
+		fileInput.files = transfer.files;
+		selectedFile = files[0];
+	}
 </script>
 
-<div style="max-width: 600px; margin: 2rem auto; font-family: sans-serif;">
-    <h1>Create New Document</h1>
+<div class="la-card mx-auto" style="max-width: 720px;">
+	<div class="mb-3">
+		<a href="/documents" class="text-decoration-none la-muted small">
+			← Zurück zur Dokumentenliste
+		</a>
+	</div>
 
-    <p><a href="/documents">← Back to Document List</a></p>
+	<h1 class="h3 fw-bold mb-1">Dokument hochladen</h1>
+	<p class="la-muted mb-4">
+		Lade ein PDF oder Bild hoch. Die KI extrahiert Titel, Kategorie und Zusammenfassung automatisch.
+	</p>
 
-    {#if form?.error}
-        <div style="color: #721c24; background-color: #f8d7da; padding: 1rem; margin-bottom: 1rem; border-radius: 4px;">
-            {form.error}
-        </div>
-    {/if}
+	<form
+		method="POST"
+		action="?/upload"
+		enctype="multipart/form-data"
+		use:enhance={() => {
+			submitting = true;
+			return async ({ update }) => {
+				submitting = false;
+				await update();
+			};
+		}}
+	>
+		<input
+			bind:this={fileInput}
+			type="file"
+			name="file"
+			class="d-none"
+			accept="application/pdf,image/png,image/jpeg,image/webp"
+			onchange={handleFileChange}
+		/>
 
-    <form method="POST" action="?/createDocument" use:enhance style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem;">
-        <div>
-            <label for="originalFilename" style="display: block; font-weight: bold; margin-bottom: 0.5rem;">
-                Original Filename *
-            </label>
-            <input
-                id="originalFilename"
-                name="originalFilename"
-                type="text"
-                placeholder="e.g. invoice_2026.pdf"
-                required
-                style="width: 100%; padding: 0.5rem; box-sizing: border-box;"
-            />
-        </div>
+		<div
+			class="la-dropzone mb-3"
+			class:dragover
+			role="button"
+			tabindex="0"
+			onclick={() => fileInput?.click()}
+			onkeydown={(event) => {
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+					fileInput?.click();
+				}
+			}}
+			ondragover={(event) => {
+				event.preventDefault();
+				dragover = true;
+			}}
+			ondragleave={() => {
+				dragover = false;
+			}}
+			ondrop={handleDrop}
+		>
+			<div class="fs-2 mb-2">⬆</div>
+			<div class="fw-semibold">Datei hierher ziehen oder klicken zum Auswählen</div>
+			<div class="la-muted small mt-1">PDF, PNG, JPG oder WEBP · max. 10 MB</div>
+			{#if selectedFile}
+				<div class="mt-3">
+					<span class="la-badge la-badge-info">
+						{selectedFile.name} · {formatSizeMb(selectedFile.size / (1024 * 1024))}
+					</span>
+				</div>
+			{/if}
+		</div>
 
-        <div>
-            <label for="state" style="display: block; font-weight: bold; margin-bottom: 0.5rem;">
-                State *
-            </label>
-            <select id="state" name="state" required style="width: 100%; padding: 0.5rem; box-sizing: border-box;">
-                <option value="UPLOADED">UPLOADED</option>
-                <option value="PROCESSING">PROCESSING</option>
-                <option value="COMPLETED">COMPLETED</option>
-                <option value="FAILED">FAILED</option>
-            </select>
-        </div>
+		<button type="submit" class="btn btn-primary" disabled={!selectedFile || submitting}>
+			{#if submitting}
+				<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+				KI analysiert dein Dokument …
+			{:else}
+				Hochladen &amp; analysieren
+			{/if}
+		</button>
 
-        <div>
-            <label for="generatedTitle" style="display: block; font-weight: bold; margin-bottom: 0.5rem;">
-                Generated Title (Optional)
-            </label>
-            <input
-                id="generatedTitle"
-                name="generatedTitle"
-                type="text"
-                placeholder="e.g. 2026-10-20_Tax_Invoice"
-                style="width: 100%; padding: 0.5rem; box-sizing: border-box;"
-            />
-        </div>
+		{#if submitting}
+			<p class="la-muted small mt-2 mb-0">Das kann bis zu einer Minute dauern.</p>
+		{/if}
+	</form>
 
-        <div>
-            <label for="extractedText" style="display: block; font-weight: bold; margin-bottom: 0.5rem;">
-                Extracted Text (Optional)
-            </label>
-            <textarea
-                id="extractedText"
-                name="extractedText"
-                rows="3"
-                placeholder="Optional OCR text..."
-                style="width: 100%; padding: 0.5rem; box-sizing: border-box;"
-            ></textarea>
-        </div>
+	{#if form?.uploadError}
+		<div class="alert alert-danger mt-3 mb-0" role="alert">{form.uploadError}</div>
+	{/if}
 
-        <button type="submit" style="padding: 0.75rem 1rem; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
-            Create Document
-        </button>
-    </form>
+	{#if user?.user_roles?.includes('admin')}
+		<details class="mt-4 pt-3 border-top">
+			<summary class="fw-semibold" style="cursor: pointer;">Eintrag manuell anlegen</summary>
+			<p class="la-muted small mt-2">
+				Test-Funktion: Der Eintrag wird keinem Benutzer zugeordnet und ist nur für Admins sichtbar.
+			</p>
+
+			{#if form?.error}
+				<div class="alert alert-danger" role="alert">{form.error}</div>
+			{/if}
+
+			<form method="POST" action="?/createDocument" use:enhance class="d-flex flex-column gap-3 mt-3">
+				<div>
+					<label for="originalFilename" class="form-label fw-semibold">
+						Original Filename *
+					</label>
+					<input
+						id="originalFilename"
+						name="originalFilename"
+						type="text"
+						class="form-control"
+						placeholder="e.g. invoice_2026.pdf"
+						required
+					/>
+				</div>
+
+				<div>
+					<label for="state" class="form-label fw-semibold">State *</label>
+					<select id="state" name="state" class="form-select" required>
+						<option value="UPLOADED">UPLOADED</option>
+						<option value="PROCESSING">PROCESSING</option>
+						<option value="COMPLETED">COMPLETED</option>
+						<option value="FAILED">FAILED</option>
+					</select>
+				</div>
+
+				<div>
+					<label for="generatedTitle" class="form-label fw-semibold">
+						Generated Title (Optional)
+					</label>
+					<input
+						id="generatedTitle"
+						name="generatedTitle"
+						type="text"
+						class="form-control"
+						placeholder="e.g. 2026-10-20_Tax_Invoice"
+					/>
+				</div>
+
+				<div>
+					<label for="extractedText" class="form-label fw-semibold">
+						Extracted Text (Optional)
+					</label>
+					<textarea
+						id="extractedText"
+						name="extractedText"
+						rows="3"
+						class="form-control"
+						placeholder="Optional OCR text..."
+					></textarea>
+				</div>
+
+				<div>
+					<button type="submit" class="btn btn-primary">Create Document</button>
+				</div>
+			</form>
+		</details>
+	{/if}
 </div>

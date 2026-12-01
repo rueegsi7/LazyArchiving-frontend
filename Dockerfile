@@ -51,6 +51,7 @@ EXPOSE 3000
 # Set runtime environment variables
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV BODY_SIZE_LIMIT=15728640
 
 # Run application
 CMD ["node", "build"]
