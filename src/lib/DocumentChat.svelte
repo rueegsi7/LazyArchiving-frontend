@@ -154,10 +154,10 @@
 	.chat-panel {
 		width: 340px;
 		max-width: calc(100vw - 2rem);
-		background: #fff;
-		border: 1px solid #dee2e6;
-		border-radius: 0.5rem;
-		box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+		background: var(--la-card);
+		border: 1px solid var(--la-border);
+		border-radius: var(--la-radius);
+		box-shadow: var(--la-shadow);
 		overflow: hidden;
 		margin-bottom: 0.5rem;
 		display: flex;
@@ -169,8 +169,8 @@
 		justify-content: space-between;
 		align-items: center;
 		padding: 0.75rem 1rem;
-		background: #f8f9fa;
-		border-bottom: 1px solid #dee2e6;
+		background: var(--la-bg);
+		border-bottom: 1px solid var(--la-border);
 	}
 
 	.chat-messages {
@@ -205,19 +205,19 @@
 	}
 
 	.chat-bubble-user {
-		background: #0d6efd;
-		color: #fff;
+		background: var(--la-primary);
+		color: var(--la-primary-contrast);
 	}
 
 	.chat-bubble-assistant {
-		background: #f1f3f5;
-		color: #212529;
+		background: var(--la-bg);
+		color: var(--la-text);
 	}
 
 	.chat-form {
 		padding: 0.5rem;
-		background: #f8f9fa;
-		border-top: 1px solid #dee2e6;
+		background: var(--la-bg);
+		border-top: 1px solid var(--la-border);
 	}
 
 	.input-group {
@@ -228,23 +228,23 @@
 	.form-control {
 		flex: 1;
 		padding: 0.375rem 0.75rem;
-		border: 1px solid #ced4da;
-		border-radius: 0.375rem;
+		border: 1px solid var(--la-border);
+		border-radius: var(--la-radius-sm);
 	}
 
 	.alert-danger {
-		background: #f8d7da;
-		color: #842029;
-		border: 1px solid #f5c2c7;
-		border-radius: 0.375rem;
+		background: var(--la-danger-soft);
+		color: var(--la-danger);
+		border: 1px solid color-mix(in srgb, var(--la-danger) 25%, transparent);
+		border-radius: var(--la-radius-sm);
 		padding: 0.5rem 0.75rem;
 	}
 
 	.chat-toggle {
 		padding: 0.5rem 1rem;
 		border-radius: 999px;
-		background: #0d6efd;
-		color: #fff;
+		background: var(--la-primary);
+		color: var(--la-primary-contrast);
 		border: none;
 		cursor: pointer;
 	}
