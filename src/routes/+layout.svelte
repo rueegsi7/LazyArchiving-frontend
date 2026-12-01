@@ -1,4 +1,6 @@
 <script>
+    import 'bootstrap/dist/css/bootstrap.min.css';
+    import '#lib/styles/theme.css';
     import { page } from '$app/state';
     import DocumentChat from '#lib/DocumentChat.svelte';
 
