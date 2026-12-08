@@ -22,7 +22,7 @@
 
 {#if showShell}
 	<div class="la-shell">
-		<Sidebar {user} />
+		<Sidebar {user} accountSummary={data.accountSummary} />
 		<div class="la-main">
 			<Topbar />
 			<main class="la-content">

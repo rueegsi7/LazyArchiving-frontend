@@ -10,6 +10,27 @@
 	let selectedFileSize = $state(0);
 	let dragover = $state(false);
 	let submitting = $state(false);
+	let clientError = $state('');
+
+	function selectFile(file = Object(null)) {
+		clientError = '';
+		if (!(file instanceof File)) {
+			selectedFileName = '';
+			selectedFileSize = 0;
+			return;
+		}
+		const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+		if (!isPdf) {
+			clientError =
+				'Nur PDF-Dokumente (.pdf) werden unterstützt, da das bereitgestellte KI-Modell keine Bilddateien auslesen kann.';
+			selectedFileName = '';
+			selectedFileSize = 0;
+			if (fileInput) fileInput.value = '';
+			return;
+		}
+		selectedFileName = file.name;
+		selectedFileSize = file.size;
+	}
 </script>
 
 <div class="la-card mx-auto" style="max-width: 720px;">
@@ -21,7 +42,7 @@
 
 	<h1 class="h3 fw-bold mb-1">Dokument hochladen</h1>
 	<p class="la-muted mb-4">
-		Lade ein PDF oder Bild hoch. Die KI extrahiert Titel, Kategorie und Zusammenfassung automatisch.
+		Lade ein PDF-Dokument hoch. Die KI extrahiert Titel, Kategorie und Zusammenfassung automatisch.
 	</p>
 
 	<form
@@ -41,12 +62,11 @@
 			type="file"
 			name="file"
 			class="d-none"
-			accept="application/pdf,image/png,image/jpeg,image/webp"
+			accept="application/pdf"
 			onchange={(event) => {
 				const files = event.currentTarget.files;
 				const file = files && files.length > 0 ? files[0] : null;
-				selectedFileName = file ? file.name : '';
-				selectedFileSize = file ? file.size : 0;
+				selectFile(file);
 			}}
 		/>
 
@@ -74,16 +94,16 @@
 				dragover = false;
 				const files = event.dataTransfer?.files;
 				if (!files || files.length === 0 || !fileInput) return;
+				selectFile(files[0]);
+				if (clientError) return;
 				const transfer = new DataTransfer();
 				transfer.items.add(files[0]);
 				fileInput.files = transfer.files;
-				selectedFileName = files[0].name;
-				selectedFileSize = files[0].size;
 			}}
 		>
 			<div class="fs-2 mb-2">⬆</div>
 			<div class="fw-semibold">Datei hierher ziehen oder klicken zum Auswählen</div>
-			<div class="la-muted small mt-1">PDF, PNG, JPG oder WEBP · max. 10 MB</div>
+			<div class="la-muted small mt-1">Nur PDF-Dokumente (.pdf) · max. 10 MB</div>
 			{#if selectedFileName}
 				<div class="mt-3">
 					<span class="la-badge la-badge-info">
@@ -106,6 +126,10 @@
 			<p class="la-muted small mt-2 mb-0">Das kann bis zu einer Minute dauern.</p>
 		{/if}
 	</form>
+
+	{#if clientError}
+		<div class="alert alert-warning mt-3 mb-0" role="alert">{clientError}</div>
+	{/if}
 
 	{#if form?.uploadError}
 		<div class="alert alert-danger mt-3 mb-0" role="alert">{form.uploadError}</div>

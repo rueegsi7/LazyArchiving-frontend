@@ -1,12 +1,15 @@
 <script>
 	import { page } from '$app/state';
-	import { quota, dummyKpis } from '#lib/dummy.js';
 	import { initials } from '#lib/format.js';
-	import DemoBadge from './DemoBadge.svelte';
 
-	let { user = {} } = $props();
+	let { user = {}, accountSummary = null } = $props();
 
-	let quotaPercent = $derived(Math.min(100, Math.round((quota.used / quota.limit) * 100)));
+	let quotaUsed = $derived(accountSummary?.quotaUsed ?? 0);
+	let quotaLimit = $derived(accountSummary?.quotaLimit ?? 30);
+	let activeSharesCount = $derived(accountSummary?.activeSharesCount ?? 0);
+	let quotaPercent = $derived(
+		quotaLimit > 0 ? Math.min(100, Math.round((quotaUsed / quotaLimit) * 100)) : 0
+	);
 	let isAdmin = $derived(Boolean(user?.user_roles?.includes('admin')));
 	let pathname = $derived(page.url.pathname);
 
@@ -63,7 +66,7 @@
 		>
 			<span>🔗</span>
 			<span>Freigaben</span>
-			<span class="la-badge la-badge-muted ms-auto">{dummyKpis.activeShares}</span>
+			<span class="la-badge la-badge-muted ms-auto">{activeSharesCount}</span>
 		</a>
 		<a
 			href="/automation"
@@ -91,10 +94,9 @@
 		<div class="la-card p-3">
 			<div class="d-flex justify-content-between align-items-center mb-1">
 				<span class="fw-semibold small">KI-Kontingent</span>
-				<DemoBadge />
 			</div>
 			<p class="la-muted small mb-2">
-				{quota.used} von {quota.limit} Dokumenten diesen Monat analysiert.
+				{quotaUsed} von {quotaLimit} Dokumenten analysiert.
 			</p>
 			<div class="la-progress">
 				<div class="la-progress-bar" style="width: {quotaPercent}%"></div>

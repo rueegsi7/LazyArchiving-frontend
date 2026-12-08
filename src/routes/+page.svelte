@@ -1,16 +1,18 @@
 <script>
+	import { enhance } from '$app/forms';
 	import KpiCard from '#lib/components/KpiCard.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import KebabMenu from '#lib/components/KebabMenu.svelte';
-	import DemoBadge from '#lib/components/DemoBadge.svelte';
 	import { formatDateTime, greeting } from '#lib/format.js';
 
-	let { data } = $props();
+	let { data, form } = $props();
 	let isAuthenticated = $derived(data.isAuthenticated);
 	let user = $derived(data.user ?? {});
 	let stats = $derived(data.stats ?? { archived: 0, aiAnalyzed: 0, activeShares: 0, rules: 0 });
 	let recent = $derived(data.recent ?? []);
 	let loadError = $derived(data.loadError);
+	let summary = $derived(data.summary ?? data.accountSummary);
+	let connected = $derived(new Set(summary?.connectedIntegrations ?? []));
 	let dateLabel = $derived(
 		new Date().toLocaleDateString('de-CH', {
 			weekday: 'long',
@@ -32,7 +34,6 @@
 			<a href="/documents" class="text-decoration-none text-reset fw-semibold small">
 				Letzte Aktivitäten &gt;
 			</a>
-			<DemoBadge />
 		</div>
 	</div>
 
@@ -58,20 +59,30 @@
 	<section class="mb-4">
 		<div class="d-flex align-items-center gap-2 mb-3">
 			<h2 class="h5 fw-bold mb-0">Dateiablage – Verknüpfte Ablageorte</h2>
-			<DemoBadge />
 		</div>
+		{#if form?.integrationError}
+			<div class="alert alert-danger mb-3" role="alert">{form.integrationError}</div>
+		{/if}
 		<div class="row g-3">
 			<div class="col-md-4">
 				<div class="la-card h-100 d-flex flex-column justify-content-between gap-3">
 					<div>
 						<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-							<span class="fw-semibold">Scanner-Eingang</span>
-							<span class="la-badge la-badge-success">Aktiv überwacht</span>
+							<span class="fw-semibold">{summary?.watchFolderName || 'Lokaler Auto-Upload'}</span>
+							{#if summary?.watchFolderName && summary?.watchActive}
+								<span class="la-badge la-badge-success">Aktiv überwacht</span>
+							{:else if summary?.watchFolderName}
+								<span class="la-badge la-badge-warning">Pausiert</span>
+							{:else}
+								<span class="la-badge la-badge-muted">Nicht eingerichtet</span>
+							{/if}
 						</div>
 						<p class="la-muted small mb-0">Lokaler Ordner für automatischen Upload.</p>
 					</div>
 					<div>
-						<a href="/storage" class="btn btn-secondary btn-sm">Anderen Ordner wählen</a>
+						<a href="/storage" class="btn btn-secondary btn-sm">
+							{summary?.watchFolderName ? 'Anderen Ordner wählen' : 'Ordner wählen'}
+						</a>
 					</div>
 				</div>
 			</div>
@@ -80,19 +91,26 @@
 					<div>
 						<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
 							<span class="fw-semibold">Microsoft OneDrive</span>
-							<span class="la-badge la-badge-muted">Bald verfügbar</span>
+							{#if connected.has('ONEDRIVE')}
+								<span class="la-badge la-badge-success">Verbunden</span>
+							{:else}
+								<span class="la-badge la-badge-muted">Nicht verbunden</span>
+							{/if}
 						</div>
 						<p class="la-muted small mb-0">Dokumente importieren</p>
 					</div>
 					<div>
-						<button
-							type="button"
-							class="btn btn-secondary btn-sm"
-							disabled
-							title="Folgt in einem späteren Issue"
-						>
-							Verbinden
-						</button>
+						<form method="POST" action="?/toggleIntegration" use:enhance>
+							<input type="hidden" name="provider" value="ONEDRIVE" />
+							<button
+								type="submit"
+								class="btn btn-sm {connected.has('ONEDRIVE')
+									? 'btn-outline-danger'
+									: 'btn-secondary'}"
+							>
+								{connected.has('ONEDRIVE') ? 'Trennen' : 'Verbinden'}
+							</button>
+						</form>
 					</div>
 				</div>
 			</div>
@@ -101,19 +119,26 @@
 					<div>
 						<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
 							<span class="fw-semibold">Google Docs</span>
-							<span class="la-badge la-badge-muted">Bald verfügbar</span>
+							{#if connected.has('GOOGLE_DOCS')}
+								<span class="la-badge la-badge-success">Verbunden</span>
+							{:else}
+								<span class="la-badge la-badge-muted">Nicht verbunden</span>
+							{/if}
 						</div>
 						<p class="la-muted small mb-0">Inhalte übernehmen</p>
 					</div>
 					<div>
-						<button
-							type="button"
-							class="btn btn-secondary btn-sm"
-							disabled
-							title="Folgt in einem späteren Issue"
-						>
-							Verbinden
-						</button>
+						<form method="POST" action="?/toggleIntegration" use:enhance>
+							<input type="hidden" name="provider" value="GOOGLE_DOCS" />
+							<button
+								type="submit"
+								class="btn btn-sm {connected.has('GOOGLE_DOCS')
+									? 'btn-outline-danger'
+									: 'btn-secondary'}"
+							>
+								{connected.has('GOOGLE_DOCS') ? 'Trennen' : 'Verbinden'}
+							</button>
+						</form>
 					</div>
 				</div>
 			</div>
@@ -123,43 +148,58 @@
 	<section class="mb-4">
 		<div class="d-flex align-items-center gap-2 mb-3">
 			<h2 class="h5 fw-bold mb-0">Integrationen – Notizen weitergeben</h2>
-			<DemoBadge />
 		</div>
 		<div class="row g-3">
 			<div class="col-md-6">
 				<div class="la-card h-100 d-flex justify-content-between align-items-center gap-3">
 					<div>
-						<div class="fw-semibold mb-1">Google Docs</div>
+						<div class="d-flex align-items-center gap-2 mb-1">
+							<span class="fw-semibold">Google Docs</span>
+							{#if connected.has('GOOGLE_DOCS')}
+								<span class="la-badge la-badge-success">Verbunden</span>
+							{/if}
+						</div>
 						<p class="la-muted small mb-0">
 							KI-Zusammenfassungen und extrahierte Texte weitergeben.
 						</p>
 					</div>
-					<button
-						type="button"
-						class="btn btn-secondary btn-sm text-nowrap"
-						disabled
-						title="Folgt in einem späteren Issue"
-					>
-						Verbinden
-					</button>
+					<form method="POST" action="?/toggleIntegration" use:enhance>
+						<input type="hidden" name="provider" value="GOOGLE_DOCS" />
+						<button
+							type="submit"
+							class="btn btn-sm text-nowrap {connected.has('GOOGLE_DOCS')
+								? 'btn-outline-danger'
+								: 'btn-secondary'}"
+						>
+							{connected.has('GOOGLE_DOCS') ? 'Trennen' : 'Verbinden'}
+						</button>
+					</form>
 				</div>
 			</div>
 			<div class="col-md-6">
 				<div class="la-card h-100 d-flex justify-content-between align-items-center gap-3">
 					<div>
-						<div class="fw-semibold mb-1">Microsoft OneNote</div>
+						<div class="d-flex align-items-center gap-2 mb-1">
+							<span class="fw-semibold">Microsoft OneNote</span>
+							{#if connected.has('ONENOTE')}
+								<span class="la-badge la-badge-success">Verbunden</span>
+							{/if}
+						</div>
 						<p class="la-muted small mb-0">
 							KI-Zusammenfassungen und extrahierte Texte weitergeben.
 						</p>
 					</div>
-					<button
-						type="button"
-						class="btn btn-secondary btn-sm text-nowrap"
-						disabled
-						title="Folgt in einem späteren Issue"
-					>
-						Verbinden
-					</button>
+					<form method="POST" action="?/toggleIntegration" use:enhance>
+						<input type="hidden" name="provider" value="ONENOTE" />
+						<button
+							type="submit"
+							class="btn btn-sm text-nowrap {connected.has('ONENOTE')
+								? 'btn-outline-danger'
+								: 'btn-secondary'}"
+						>
+							{connected.has('ONENOTE') ? 'Trennen' : 'Verbinden'}
+						</button>
+					</form>
 				</div>
 			</div>
 		</div>

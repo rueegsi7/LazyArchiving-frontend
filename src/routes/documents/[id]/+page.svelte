@@ -1,7 +1,6 @@
 <script>
 	import { enhance } from '$app/forms';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import DemoBadge from '#lib/components/DemoBadge.svelte';
 	import { formatDateTime, formatSizeMb } from '#lib/format.js';
 
 	let { data, form } = $props();
@@ -171,17 +170,14 @@
 			</button>
 		</form>
 
-		<div class="d-inline-flex align-items-center gap-1">
-			<button
-				type="button"
-				class="btn btn-secondary"
-				disabled
-				title="Folgt in einem späteren Issue"
-			>
-				Notiz exportieren
-			</button>
-			<DemoBadge />
-		</div>
+		<a
+			class="btn btn-secondary"
+			href="/documents/{doc.id}/export-note"
+			download
+			data-sveltekit-reload
+		>
+			Notiz exportieren
+		</a>
 
 		<form
 			method="POST"

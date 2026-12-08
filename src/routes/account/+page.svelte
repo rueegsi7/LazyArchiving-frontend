@@ -1,14 +1,25 @@
 <script>
-	import DemoBadge from '#lib/components/DemoBadge.svelte';
-	import { quota } from '#lib/dummy.js';
+	import { enhance } from '$app/forms';
 	import { initials } from '#lib/format.js';
 
-	let { data } = $props();
+	let { data, form } = $props();
 	let { user, isAuthenticated } = $derived(data);
-	let quotaPercent = $derived(Math.min(100, Math.round((quota.used / quota.limit) * 100)));
+	let summary = $derived(data.summary ?? data.accountSummary);
+	let quotaUsed = $derived(summary?.quotaUsed ?? 0);
+	let quotaLimit = $derived(summary?.quotaLimit ?? 30);
+	let quotaPercent = $derived(
+		quotaLimit > 0 ? Math.min(100, Math.round((quotaUsed / quotaLimit) * 100)) : 0
+	);
+	let redeemedVouchers = $derived(
+		summary?.redeemedVouchers ?? summary?.redeemedVoucherCodes ?? summary?.redeemedCodes ?? []
+	);
 </script>
 
 <h1 class="h3 fw-bold mb-4">Konto</h1>
+
+{#if data.loadError}
+	<div class="alert alert-danger mb-4" role="alert">{data.loadError}</div>
+{/if}
 
 {#if isAuthenticated}
 	<div class="row g-4">
@@ -56,9 +67,8 @@
 			<div class="la-card">
 				<div class="d-flex justify-content-between align-items-center mb-2">
 					<h2 class="h5 fw-bold mb-0">KI-Kontingent</h2>
-					<DemoBadge />
 				</div>
-				<p class="la-muted small mb-2">{quota.used} / {quota.limit}</p>
+				<p class="la-muted small mb-2">{quotaUsed} / {quotaLimit}</p>
 				<div class="la-progress">
 					<div class="la-progress-bar" style="width: {quotaPercent}%"></div>
 				</div>
@@ -67,26 +77,34 @@
 			<div class="la-card">
 				<div class="d-flex justify-content-between align-items-center mb-3">
 					<h2 class="h5 fw-bold mb-0">Gutschein einlösen</h2>
-					<DemoBadge />
 				</div>
-				<div class="d-flex gap-2">
+				<form method="POST" action="?/redeemVoucher" use:enhance class="d-flex gap-2">
 					<input
 						type="text"
+						name="code"
 						class="form-control"
-						placeholder="Gutscheincode"
-						disabled
-						title="Folgt in einem späteren Issue"
+						placeholder="z.B. FIVEBUCKS, LAZY10, PRO50"
 						aria-label="Gutscheincode"
+						required
 					/>
-					<button
-						type="button"
-						class="btn btn-primary"
-						disabled
-						title="Folgt in einem späteren Issue"
-					>
-						Einlösen
-					</button>
-				</div>
+					<button type="submit" class="btn btn-primary">Einlösen</button>
+				</form>
+				{#if form?.voucherSuccess}
+					<div class="alert alert-success mt-3 mb-0" role="alert">{form.voucherSuccess}</div>
+				{/if}
+				{#if form?.voucherError}
+					<div class="alert alert-danger mt-3 mb-0" role="alert">{form.voucherError}</div>
+				{/if}
+				{#if redeemedVouchers.length > 0}
+					<div class="mt-3 pt-3 border-top">
+						<div class="la-muted small mb-2">Bereits eingelöste Gutscheine:</div>
+						<div class="d-flex flex-wrap gap-1">
+							{#each redeemedVouchers as code}
+								<span class="la-badge la-badge-success">{code}</span>
+							{/each}
+						</div>
+					</div>
+				{/if}
 			</div>
 
 			<div class="la-card d-flex justify-content-between align-items-center">
