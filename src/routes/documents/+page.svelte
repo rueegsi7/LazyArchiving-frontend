@@ -1,21 +1,55 @@
 <script>
 	import { enhance } from '$app/forms';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import DemoBadge from '#lib/components/DemoBadge.svelte';
-	import { categoryTabs } from '#lib/dummy.js';
 	import { formatDateTime, formatSizeMb } from '#lib/format.js';
 
 	let { data } = $props();
-	let { user, documents, currentPage, pageSize, nrOfPages, filters, unsupported, loadError } =
+	let { user, documents, currentPage, pageSize, nrOfPages, categoryCounts, filters, loadError } =
 		$derived(data);
 
-	function pageHref(targetPage = 1) {
+	const baseCategories = ['Rechnung', 'Vertrag', 'Versicherung'];
+
+	let categoryList = $derived.by(() => {
+		const counts = categoryCounts ?? {};
+		const extra = Object.keys(counts).filter(
+			(k) => k && k !== 'Alle' && !baseCategories.includes(k)
+		);
+		const allCount =
+			typeof counts.Alle === 'number'
+				? counts.Alle
+				: Object.values(counts).reduce((sum, v) => sum + (Number(v) || 0), 0);
+		return [
+			{ label: 'Alle', value: '', count: allCount },
+			...[...baseCategories, ...extra].map((cat) => ({
+				label: cat,
+				value: cat,
+				count: Number(counts[cat] ?? 0)
+			}))
+		];
+	});
+
+	function buildHref(overrides = {}) {
+		const next = {
+			pageNumber: currentPage,
+			pageSize,
+			q: filters?.q ?? '',
+			category: filters?.category ?? '',
+			folderPath: filters?.folderPath ?? '',
+			state: filters?.state ?? '',
+			min: filters?.min ?? '',
+			sort: filters?.sort ?? 'newest',
+			...overrides
+		};
 		const params = new URLSearchParams({
-			pageNumber: String(targetPage),
-			pageSize: String(pageSize)
+			pageNumber: String(next.pageNumber),
+			pageSize: String(next.pageSize)
 		});
-		if (filters?.state) params.set('state', filters.state);
-		if (filters?.min !== '' && filters?.min != null) params.set('min', String(filters.min));
+		if (next.q) params.set('q', next.q);
+		if (next.category) params.set('category', next.category);
+		if (next.folderPath) params.set('folderPath', next.folderPath);
+		if (next.state) params.set('state', next.state);
+		if (next.min !== '' && next.min != null) params.set('min', String(next.min));
+		if (next.sort && next.sort !== 'newest') params.set('sort', next.sort);
 		return `/documents?${params.toString()}`;
 	}
 </script>
@@ -29,14 +63,13 @@
 	<div class="alert alert-danger" role="alert">{loadError}</div>
 {/if}
 
-{#if unsupported && unsupported.length > 0}
-	<div class="alert alert-info" role="status">
-		Der Filter «{unsupported.join(', ')}» wird vom Backend noch nicht unterstützt (Demo) und hat
-		keine Wirkung.
-	</div>
-{/if}
-
 <form method="GET" class="la-card mb-3">
+	{#if filters?.q}<input type="hidden" name="q" value={filters.q} />{/if}
+	{#if filters?.category}<input type="hidden" name="category" value={filters.category} />{/if}
+	{#if filters?.folderPath}<input type="hidden" name="folderPath" value={filters.folderPath} />{/if}
+	{#if filters?.sort && filters.sort !== 'newest'}
+		<input type="hidden" name="sort" value={filters.sort} />
+	{/if}
 	<div class="row g-2 align-items-end">
 		<div class="col-12 col-sm-5 col-md-4">
 			<label for="filter-state" class="form-label small fw-semibold mb-1">Status</label>
@@ -68,35 +101,70 @@
 	</div>
 </form>
 
+{#if filters?.q || filters?.folderPath}
+	<div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+		{#if filters?.q}
+			<span class="la-badge la-badge-info d-inline-flex align-items-center gap-2">
+				<span>Suche: «{filters.q}»</span>
+				<a
+					href={buildHref({ q: '', pageNumber: 1 })}
+					class="text-decoration-none text-reset fw-bold"
+					aria-label="Suche zurücksetzen"
+				>
+					×
+				</a>
+			</span>
+		{/if}
+		{#if filters?.folderPath}
+			<span class="la-badge la-badge-info d-inline-flex align-items-center gap-2">
+				<span>Ordner: {filters.folderPath}</span>
+				<a
+					href={buildHref({ folderPath: '', pageNumber: 1 })}
+					class="text-decoration-none text-reset fw-bold"
+					aria-label="Ordnerfilter zurücksetzen"
+				>
+					×
+				</a>
+			</span>
+		{/if}
+	</div>
+{/if}
+
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
 	<div class="d-flex align-items-center flex-wrap gap-2">
-		{#each categoryTabs as tab, idx}
-			<button
-				type="button"
-				class="btn btn-sm {idx === 0 ? 'btn-primary' : 'btn-secondary'}"
-				disabled
-				title="Folgt in einem späteren Issue"
+		{#each categoryList as tab}
+			<a
+				href={buildHref({ category: tab.value, pageNumber: 1 })}
+				class="btn btn-sm {(filters?.category ?? '') === tab.value
+					? 'btn-primary'
+					: 'btn-secondary'}"
 			>
 				{tab.label} ({tab.count})
-			</button>
+			</a>
 		{/each}
-		<DemoBadge />
 	</div>
 
-	<div class="d-flex align-items-center gap-2">
-		<DemoBadge />
+	<form method="GET" class="d-flex align-items-center gap-2">
+		{#if filters?.q}<input type="hidden" name="q" value={filters.q} />{/if}
+		{#if filters?.category}<input type="hidden" name="category" value={filters.category} />{/if}
+		{#if filters?.folderPath}<input type="hidden" name="folderPath" value={filters.folderPath} />{/if}
+		{#if filters?.state}<input type="hidden" name="state" value={filters.state} />{/if}
+		{#if filters?.min !== '' && filters?.min != null}
+			<input type="hidden" name="min" value={filters.min} />
+		{/if}
 		<select
+			name="sort"
 			class="form-select form-select-sm w-auto"
-			disabled
-			title="Folgt in einem späteren Issue"
 			aria-label="Sortierung"
+			value={filters?.sort ?? 'newest'}
+			onchange={(event) => event.currentTarget.form?.requestSubmit()}
 		>
-			<option>Neueste zuerst</option>
-			<option>Älteste zuerst</option>
-			<option>Titel A-Z</option>
-			<option>Dateigrösse</option>
+			<option value="newest">Neueste zuerst</option>
+			<option value="oldest">Älteste zuerst</option>
+			<option value="title">Titel A-Z</option>
+			<option value="size">Dateigrösse</option>
 		</select>
-	</div>
+	</form>
 </div>
 
 {#if documents.length === 0}
@@ -191,7 +259,11 @@
 		<ul class="pagination">
 			{#each Array(nrOfPages) as _, i}
 				<li class="page-item">
-					<a class="page-link" class:active={currentPage == i + 1} href={pageHref(i + 1)}>
+					<a
+						class="page-link"
+						class:active={currentPage == i + 1}
+						href={buildHref({ pageNumber: i + 1 })}
+					>
 						{i + 1}
 					</a>
 				</li>

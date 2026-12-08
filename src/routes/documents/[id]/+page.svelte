@@ -7,6 +7,7 @@
 	let { data, form } = $props();
 	let doc = $derived(data.doc);
 	let metadataEntries = $derived(Object.entries(doc?.extractedMetadata ?? {}));
+	let reanalyzing = $state(false);
 </script>
 
 <div class="mb-3">
@@ -53,18 +54,24 @@
 	</div>
 
 	<div class="col-lg-6">
-		<div class="la-card h-100 d-flex flex-column gap-3">
+		<form method="POST" action="?/update" use:enhance class="la-card h-100 d-flex flex-column gap-3">
 			<h2 class="h5 fw-bold mb-0">Details</h2>
+
+			{#if form?.saveSuccess}
+				<div class="alert alert-success mb-0" role="alert">{form.saveSuccess}</div>
+			{/if}
+			{#if form?.saveError}
+				<div class="alert alert-danger mb-0" role="alert">{form.saveError}</div>
+			{/if}
 
 			<div>
 				<label for="doc-title" class="form-label small fw-semibold mb-1">Titel</label>
 				<input
 					id="doc-title"
+					name="generatedTitle"
 					type="text"
 					class="form-control"
 					value={doc.generatedTitle || ''}
-					readonly
-					disabled
 				/>
 			</div>
 
@@ -73,22 +80,20 @@
 					<label for="doc-category" class="form-label small fw-semibold mb-1">Kategorie</label>
 					<input
 						id="doc-category"
+						name="category"
 						type="text"
 						class="form-control"
 						value={doc.category || ''}
-						readonly
-						disabled
 					/>
 				</div>
 				<div class="col-sm-6">
 					<label for="doc-folder" class="form-label small fw-semibold mb-1">Ordnerpfad</label>
 					<input
 						id="doc-folder"
+						name="folderPath"
 						type="text"
 						class="form-control"
 						value={doc.folderPath || ''}
-						readonly
-						disabled
 					/>
 				</div>
 			</div>
@@ -97,9 +102,13 @@
 				<label for="doc-summary" class="form-label small fw-semibold mb-1">
 					KI-Zusammenfassung
 				</label>
-				<textarea id="doc-summary" class="form-control" rows="3" readonly disabled
-					>{doc.aiSummary || ''}</textarea
-				>
+				<textarea
+					id="doc-summary"
+					name="aiSummary"
+					class="form-control"
+					rows="3"
+					value={doc.aiSummary || ''}
+				></textarea>
 			</div>
 
 			<div>
@@ -117,23 +126,19 @@
 
 			<div>
 				<label for="doc-text" class="form-label small fw-semibold mb-1">Extrahierter Text</label>
-				<textarea id="doc-text" class="form-control" rows="8" readonly
-					>{doc.extractedText || ''}</textarea
-				>
+				<textarea
+					id="doc-text"
+					name="extractedText"
+					class="form-control"
+					rows="8"
+					value={doc.extractedText || ''}
+				></textarea>
 			</div>
 
 			<div class="d-flex align-items-center gap-2">
-				<button
-					type="button"
-					class="btn btn-primary"
-					disabled
-					title="Bearbeiten folgt in einem späteren Issue"
-				>
-					Änderungen speichern
-				</button>
-				<DemoBadge />
+				<button type="submit" class="btn btn-primary">Änderungen speichern</button>
 			</div>
-		</div>
+		</form>
 	</div>
 </div>
 
@@ -148,22 +153,23 @@
 			Herunterladen
 		</a>
 
-		<div class="d-inline-flex align-items-center gap-1">
-			<a class="btn btn-accent" href="/shares">One-Time-Link erstellen</a>
-			<DemoBadge />
-		</div>
+		<a class="btn btn-accent" href="/shares">One-Time-Link erstellen</a>
 
-		<div class="d-inline-flex align-items-center gap-1">
-			<button
-				type="button"
-				class="btn btn-secondary"
-				disabled
-				title="Folgt in einem späteren Issue"
-			>
-				Erneut mit KI analysieren
+		<form
+			method="POST"
+			action="?/reanalyze"
+			use:enhance={() => {
+				reanalyzing = true;
+				return async ({ update }) => {
+					await update();
+					reanalyzing = false;
+				};
+			}}
+		>
+			<button type="submit" class="btn btn-secondary" disabled={reanalyzing}>
+				{reanalyzing ? 'Analysiere …' : 'Erneut mit KI analysieren'}
 			</button>
-			<DemoBadge />
-		</div>
+		</form>
 
 		<div class="d-inline-flex align-items-center gap-1">
 			<button
@@ -192,6 +198,12 @@
 		</form>
 	</div>
 
+	{#if form?.reanalyzeSuccess}
+		<div class="alert alert-success mt-3 mb-0" role="alert">{form.reanalyzeSuccess}</div>
+	{/if}
+	{#if form?.reanalyzeError}
+		<div class="alert alert-danger mt-3 mb-0" role="alert">{form.reanalyzeError}</div>
+	{/if}
 	{#if form?.deleteError}
 		<div class="alert alert-danger mt-3 mb-0" role="alert">{form.deleteError}</div>
 	{/if}

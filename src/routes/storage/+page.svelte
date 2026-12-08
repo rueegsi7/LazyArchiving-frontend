@@ -2,7 +2,10 @@
 	import DemoNotice from '#lib/components/DemoNotice.svelte';
 	import DemoBadge from '#lib/components/DemoBadge.svelte';
 	import FolderNode from '#lib/components/FolderNode.svelte';
-	import { folderTree } from '#lib/dummy.js';
+
+	let { data } = $props();
+	let tree = $derived(data.tree ?? []);
+	let loadError = $derived(data.loadError);
 </script>
 
 <DemoNotice />
@@ -12,14 +15,15 @@
 	<p class="la-muted mb-0">Deine Dokumente, automatisch einsortiert.</p>
 </div>
 
+{#if loadError}
+	<div class="alert alert-danger mb-4" role="alert">{loadError}</div>
+{/if}
+
 <div class="row g-4">
 	<div class="col-lg-7">
 		<div class="la-card h-100">
 			<div class="d-flex justify-content-between align-items-center mb-3">
-				<div class="d-flex align-items-center gap-2">
-					<h2 class="h5 fw-bold mb-0">Ordnerstruktur</h2>
-					<DemoBadge />
-				</div>
+				<h2 class="h5 fw-bold mb-0">Ordnerstruktur</h2>
 				<button
 					type="button"
 					class="btn btn-secondary btn-sm"
@@ -30,11 +34,15 @@
 				</button>
 			</div>
 
-			<div class="d-flex flex-column gap-1">
-				{#each folderTree as node}
-					<FolderNode {node} />
-				{/each}
-			</div>
+			{#if tree.length === 0}
+				<p class="la-muted small mb-0">Noch keine Ordner vorhanden.</p>
+			{:else}
+				<div class="d-flex flex-column gap-1">
+					{#each tree as node}
+						<FolderNode {node} />
+					{/each}
+				</div>
+			{/if}
 		</div>
 	</div>
 

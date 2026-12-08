@@ -3,13 +3,12 @@
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import KebabMenu from '#lib/components/KebabMenu.svelte';
 	import DemoBadge from '#lib/components/DemoBadge.svelte';
-	import { dummyKpis } from '#lib/dummy.js';
 	import { formatDateTime, greeting } from '#lib/format.js';
 
 	let { data } = $props();
 	let isAuthenticated = $derived(data.isAuthenticated);
 	let user = $derived(data.user ?? {});
-	let stats = $derived(data.stats ?? { archived: 0, aiAnalyzed: 0 });
+	let stats = $derived(data.stats ?? { archived: 0, aiAnalyzed: 0, activeShares: 0, rules: 0 });
 	let recent = $derived(data.recent ?? []);
 	let loadError = $derived(data.loadError);
 	let dateLabel = $derived(
@@ -49,10 +48,10 @@
 			<KpiCard label="KI ANALYSIERT" value={stats.aiAnalyzed} href="/documents?state=COMPLETED" />
 		</div>
 		<div class="col-6 col-lg-3">
-			<KpiCard label="AKTIVE FREIGABEN" value={dummyKpis.activeShares} href="/shares" demo />
+			<KpiCard label="AKTIVE FREIGABEN" value={stats.activeShares} href="/shares" />
 		</div>
 		<div class="col-6 col-lg-3">
-			<KpiCard label="BENENNUNGSREGELN" value={dummyKpis.rules} href="/automation" demo />
+			<KpiCard label="BENENNUNGSREGELN" value={stats.rules} href="/automation" />
 		</div>
 	</div>
 
