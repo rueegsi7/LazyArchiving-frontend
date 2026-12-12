@@ -1,5 +1,4 @@
-import { fail } from '@sveltejs/kit';
-import { requireAuth, apiClient, handleApiError } from '#lib/server/api.js';
+import { apiClient, handleApiError } from '#lib/server/api.js';
 
 export async function load({ locals }) {
 	if (!locals.isAuthenticated || !locals.jwt_token) return {};
@@ -34,21 +33,3 @@ export async function load({ locals }) {
 		};
 	}
 }
-
-export const actions = {
-	toggleIntegration: async ({ locals, request }) => {
-		requireAuth(locals);
-		const data = await request.formData();
-		const provider = String(data.get('provider') ?? '').trim();
-		if (!provider) {
-			return fail(400, { integrationError: 'Kein Anbieter angegeben.' });
-		}
-		try {
-			await apiClient(locals).post(`/api/account/integrations/${encodeURIComponent(provider)}/toggle`);
-			return { integrationSuccess: true };
-		} catch (err) {
-			const { status, message } = handleApiError(err, 'Integration konnte nicht geändert werden.');
-			return fail(status >= 400 && status < 600 ? status : 502, { integrationError: message });
-		}
-	}
-};
